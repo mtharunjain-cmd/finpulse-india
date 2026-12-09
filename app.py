@@ -346,7 +346,41 @@ def api_instrument():
     except Exception as e:
         return jsonify({"error": str(e)}), 500
 
+from flask import Response
 
+@app.route("/icon.svg")
+def pwa_icon():
+    svg = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+      <rect width="512" height="512" rx="110" fill="#0f172a"/>
+      <path d="M96 352 L192 256 L264 312 L416 144" fill="none" stroke="#10b981" stroke-width="36" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="416" cy="144" r="24" fill="#10b981"/>
+      <text x="256" y="445" font-family="sans-serif" font-size="64" font-weight="bold" fill="#e2e8f0" text-anchor="middle">FP</text>
+    </svg>"""
+    return Response(svg, mimetype="image/svg+xml")
+
+
+@app.route("/manifest.json")
+def pwa_manifest():
+    manifest = {
+        "name": "FinPulse India",
+        "short_name": "FinPulse",
+        "start_url": "/",
+        "display": "standalone",
+        "background_color": "#020617",
+        "theme_color": "#059669",
+        "icons": [
+            {"src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable"}
+        ],
+    }
+    return Response(json.dumps(manifest), mimetype="application/manifest+json")
+
+
+@app.route("/sw.js")
+def pwa_sw():
+    sw = """self.addEventListener('install', (e) => self.skipWaiting());
+self.addEventListener('activate', (e) => e.waitUntil(clients.claim()));
+self.addEventListener('fetch', (e) => e.respondWith(fetch(e.request)));"""
+    return Response(sw, mimetype="application/javascript")
 @app.route("/")
 def index():
     return HTML_PAGE
@@ -358,6 +392,10 @@ HTML_PAGE = r"""<!DOCTYPE html>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>FinPulse India — Live Market Predictor & Portfolio</title>
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+  <meta name="theme-color" content="#059669" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script>tailwind.config = { darkMode: 'class' }</script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -997,6 +1035,9 @@ function renderWatchlist() {
 
 document.getElementById('wlCount').textContent = watchlist.length;
 calculate();
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js').catch(() => {});
+}
 </script>
 </body>
 </html>
