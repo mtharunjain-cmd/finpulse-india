@@ -1,5 +1,2 @@
 flask
-yfinance
 requests
-pandas
-numpy
